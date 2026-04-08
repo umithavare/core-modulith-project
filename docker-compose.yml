@@ -1,0 +1,172 @@
+services:
+  # ---- Infrastructure ----
+  postgres:
+    image: postgres:17-alpine
+    container_name: bp-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-baseproject}
+      POSTGRES_USER: ${POSTGRES_USER:-baseproject}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password_123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-baseproject}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bp-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0
+    container_name: bp-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-baseproject}
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-baseproject}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-dev_password_123}
+      KEYCLOAK_ADMIN: ${KC_ADMIN_USER:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin123}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bp-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: bp-redis
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bp-network
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: bp-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-baseproject}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-dev_mq_123}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bp-network
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: bp-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elastic-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bp-network
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    container_name: bp-kibana
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - bp-network
+
+  minio:
+    image: minio/minio:latest
+    container_name: bp-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bp-network
+
+  # ---- Application ----
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bp-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-baseproject};Username=${POSTGRES_USER:-baseproject};Password=${POSTGRES_PASSWORD:-dev_password_123}"
+      ConnectionStrings__Redis: "redis:6379"
+      Auth__Authority: "http://keycloak:8080/realms/baseproject"
+      Auth__Audience: "baseproject-api"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Username: "${RABBITMQ_DEFAULT_USER:-baseproject}"
+      RabbitMQ__Password: "${RABBITMQ_DEFAULT_PASS:-dev_mq_123}"
+      Elasticsearch__Url: "http://elasticsearch:9200"
+      MinIO__Endpoint: "minio:9000"
+      MinIO__AccessKey: "${MINIO_ROOT_USER:-minioadmin}"
+      MinIO__SecretKey: "${MINIO_ROOT_PASSWORD:-minioadmin123}"
+    ports:
+      - "5000:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - bp-network
+
+volumes:
+  postgres-data:
+  redis-data:
+  rabbitmq-data:
+  elastic-data:
+  minio-data:
+
+networks:
+  bp-network:
+    driver: bridge

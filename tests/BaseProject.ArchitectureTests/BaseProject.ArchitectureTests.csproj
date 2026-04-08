@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Shared\BaseProject.SharedKernel\BaseProject.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Shared\BaseProject.Infrastructure\BaseProject.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\BaseProject.Identity.Domain\BaseProject.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\BaseProject.Identity.Application\BaseProject.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\BaseProject.Identity.Infrastructure\BaseProject.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sample\BaseProject.Sample.Domain\BaseProject.Sample.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sample\BaseProject.Sample.Application\BaseProject.Sample.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sample\BaseProject.Sample.Infrastructure\BaseProject.Sample.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+</Project>

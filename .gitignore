@@ -1,0 +1,70 @@
+# Build results
+bin/
+obj/
+out/
+*.dll
+*.exe
+*.pdb
+
+# Visual Studio
+.vs/
+*.user
+*.sln.docstates
+.vscode/
+
+# Test Results
+TestResults/
+*.trx
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/packages/
+package-lock.json
+
+# Configuration
+appsettings.*.json
+!appsettings.Development.json
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Node (if applicable)
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Rider
+.idea/
+*.sln.iml
+
+# User settings
+*.json.user
+
+# Entity Framework
+Migrations/
+
+# Application Insights
+ApplicationInsights.config
+
+# Local database files
+*.db
+*.db3
+*.sqlite
+*.sqlite3

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>BaseProject.Identity.Endpoints</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BaseProject.Identity.Application\BaseProject.Identity.Application.csproj" />
+    <ProjectReference Include="..\BaseProject.Identity.Infrastructure\BaseProject.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Shared\BaseProject.Infrastructure\BaseProject.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
